@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="assets/logo.png">
+    <title>Quick Attendance - All Divisions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+.theme-switch {
+  --toggle-width: 48px;
+  --toggle-height: 24px;
+  --toggle-padding: 3px;
+  --toggle-bg-light: #3D7EAE;
+  --toggle-bg-dark: #1D1F2C;
+  --circle-size: 18px;
+  --transition: 0.4s cubic-bezier(.4,0,.2,1);
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-direction: column;
+  width: 48px;
+  height: 60px;
+  justify-content: center;
+}
+.theme-switch input { display: none; }
+.theme-switch__slider {
+  width: 24px;
+  height: 48px;
+  background: var(--toggle-bg-light);
+  border-radius: 999px;
+  position: relative;
+  transition: background var(--transition);
+  box-shadow: 0 1px 4px #0001;
+  display: flex;
+  align-items: flex-start;
+}
+.theme-switch__circle {
+  width: var(--circle-size);
+  height: var(--circle-size);
+  background: #FDE68A;
+  border-radius: 50%;
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  transition: top var(--transition), background var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.theme-switch input:checked + .theme-switch__slider {
+  background: var(--toggle-bg-dark);
+}
+.theme-switch input:checked + .theme-switch_slider .theme-switch_circle {
+  top: calc(100% - var(--circle-size) - var(--toggle-padding));
+  left: 3px;
+  background: #F9FAFB;
+}
+.theme-switch__icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.theme-switch input:checked + .theme-switch_slider .theme-switch_icon-sun {
+  display: none;
+}
+.theme-switch input:not(:checked) + .theme-switch_slider .theme-switch_icon-moon {
+  display: none;
+}
+        .present-student {
+            background-color: #22c55e !important; /* Tailwind green-500 */
+            color: #fff !important;
+            border-color: #16a34a !important; /* Tailwind green-600 */
+            box-shadow: 0 2px 8px #22c55e33;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-900 min-h-screen" oncontextmenu="return false;">
+    <!-- Division Selection Screen -->
+    <div id="divisionSelector" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-4xl w-full mx-4">
+            <div class="text-center mb-8">
+                <img src="assets/sinhgad_logo1.png" alt="Sinhgad Logo" class="mx-auto mb-4 w-255 h-32 object-contain" />
+                <h1 class="text-4xl font-bold text-gray-800 mb-4">TE E&TC Attendance System</h1>
+                <p class="text-lg text-gray-600">Select Division to Mark Attendance</p>
+                <p class="text-sm text-gray-500 mt-2" id="currentDateSelector"></p>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <button onclick="selectDivision('A')" class="division-btn bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white p-8 rounded-xl font-bold text-2xl transition-all transform hover:scale-105 shadow-lg">
+                    <div class="text-4xl mb-2"></div>
+                    <div>Division A</div>
+                    <div class="text-sm opacity-90 mt-2">73 Students</div>
+                </button>
+                
+                <button onclick="selectDivision('B')" class="division-btn bg-gradient-to-br from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white p-8 rounded-xl font-bold text-2xl transition-all transform hover:scale-105 shadow-lg">
+                    <div class="text-4xl mb-2"></div>
+                    <div>Division B</div>
+                    <div class="text-sm opacity-90 mt-2">70 Students</div>
+                </button>
+                
+                <button onclick="selectDivision('C')" class="division-btn bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white p-8 rounded-xl font-bold text-2xl transition-all transform hover:scale-105 shadow-lg">
+                    <div class="text-4xl mb-2"></div>
+                    <div>Division C</div>
+                    <div class="text-sm opacity-90 mt-2">68 Students</div>
+                </button>
+                
+                <button onclick="selectDivision('D')" class="division-btn bg-gradient-to-br from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white p-8 rounded-xl font-bold text-2xl transition-all transform hover:scale-105 shadow-lg">
+                    <div class="text-4xl mb-2"></div>
+                    <div>Division D</div>
+                    <div class="text-sm opacity-90 mt-2">86 Students</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Attendance App -->
+    <div id="mainApp" class="hidden">
+        <div class="bg-white shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <!-- Theme Toggle Switch REMOVED -->
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800" id="divisionTitle">TE Attendance</h1>
+                            <p class="text-sm text-gray-600" id="currentDate"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-6">
+                        <button onclick="goBackToDivisionSelector()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors">
+                            ← Back to Divisions
+                        </button>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold text-green-600" id="presentCount">0</div>
+                            <div class="text-sm text-gray-500">Present</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto p-4">
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex gap-4 flex-wrap items-center">
+                    <button id="resetBtn" class="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                        Reset All
+                    </button>
+                    <button id="exportBtn" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                        Export CSV
+                    </button>
+                    <button id="saveBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                        Save Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Instructions box with light theme -->
+            <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-md mb-6">
+                <p class="font-semibold">📢 Instructions:</p>
+                <p>When a student calls out their roll number, click the corresponding button below. Green buttons indicate present students. Click again to mark absent.</p>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Roll Call Grid</h2>
+                <div class="grid grid-cols-5 gap-3" id="rollCallGrid"></div>
+            </div>
+
+            <div id="presentStudents" class="bg-white rounded-xl shadow-lg p-6 hidden">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Present Students (<span id="presentStudentsCount">0</span>)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="presentStudentsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Student data for all divisions
+        const studentsData = {
+            'A': [
+                { rollNo: 1, originalRoll: "304A001", prn: "76208773E", name: "Student_1" },
+                { rollNo: 2, originalRoll: "304A002", prn: "79756885G", name: "Student_2" },
+                { rollNo: 3, originalRoll: "304A003", prn: "73994148J", name: "Student_3" },
+                { rollNo: 4, originalRoll: "304A004", prn: "73221777D", name: "Student_4" },
+                { rollNo: 5, originalRoll: "304A005", prn: "79036879E", name: "Student_5" },
+                { rollNo: 6, originalRoll: "304A006", prn: "70539506B", name: "Student_6" },
+                { rollNo: 7, originalRoll: "304A007", prn: "77952734B", name: "Student_7" },
+                { rollNo: 8, originalRoll: "304A008", prn: "71146812K", name: "Student_8" },
+                { rollNo: 9, originalRoll: "304A009", prn: "78558631E", name: "Student_9" },
+                { rollNo: 10, originalRoll: "304A010", prn: "70537831E", name: "Student_10" },
+                { rollNo: 11, originalRoll: "304A011", prn: "70512137L", name: "Student_11" },
+                { rollNo: 12, originalRoll: "304A012", prn: "73362715A", name: "Student_12" },
+                { rollNo: 13, originalRoll: "304A013", prn: "78541625M", name: "Student_13" },
+                { rollNo: 14, originalRoll: "304A014", prn: "70643334C", name: "Student_14" },
+                { rollNo: 15, originalRoll: "304A015", prn: "77785675F", name: "Student_15" },
+                { rollNo: 16, originalRoll: "304A016", prn: "71937880C", name: "Student_16" },
+                { rollNo: 17, originalRoll: "304A017", prn: "75061621C", name: "Student_17" },
+                { rollNo: 18, originalRoll: "304A018", prn: "76702560K", name: "Student_18" },
+                { rollNo: 19, originalRoll: "304A019", prn: "72048822F", name: "Student_19" },
+                { rollNo: 20, originalRoll: "304A020", prn: "79270831J", name: "Student_20" },
+                { rollNo: 21, originalRoll: "304A021", prn: "79748561B", name: "Student_21" },
+                { rollNo: 23, originalRoll: "304A023", prn: "76787867G", name: "Student_23" },
+                { rollNo: 24, originalRoll: "304A024", prn: "70944983A", name: "Student_24" },
+                { rollNo: 25, originalRoll: "304A025", prn: "77997207B", name: "Student_25" },
+                { rollNo: 26, originalRoll: "304A026", prn: "71365267C", name: "Student_26" },
+                { rollNo: 27, originalRoll: "304A027", prn: "72918212E", name: "Student_27" },
+                { rollNo: 28, originalRoll: "304A028", prn: "77025096D", name: "Student_28" },
+                { rollNo: 29, originalRoll: "304A029", prn: "79705933C", name: "Student_29" },
+                { rollNo: 30, originalRoll: "304A030", prn: "73547642A", name: "Student_30" },
+                { rollNo: 31, originalRoll: "304A031", prn: "73124728M", name: "Student_31" },
+                { rollNo: 32, originalRoll: "304A032", prn: "77492258L", name: "Student_32" },
+                { rollNo: 33, originalRoll: "304A033", prn: "79702162L", name: "Student_33" },
+                { rollNo: 34, originalRoll: "304A034", prn: "78222606L", name: "Student_34" },
+                { rollNo: 35, originalRoll: "304A035", prn: "72321770M", name: "Student_35" },
+                { rollNo: 36, originalRoll: "304A036", prn: "77564111G", name: "Student_36" },
+                { rollNo: 37, originalRoll: "304A037", prn: "75163665D", name: "Student_37" },
+                { rollNo: 38, originalRoll: "304A038", prn: "77743367K", name: "Student_38" },
+                { rollNo: 39, originalRoll: "304A039", prn: "72124332J", name: "Student_39" },
+                { rollNo: 40, originalRoll: "304A040", prn: "72050954L", name: "Student_40" },
+                { rollNo: 41, originalRoll: "304A041", prn: "76779262E", name: "Student_41" },
+                { rollNo: 42, originalRoll: "304A042", prn: "77292739D", name: "Student_42" },
+                { rollNo: 43, originalRoll: "304A043", prn: "78757918H", name: "Student_43" },
+                { rollNo: 44, originalRoll: "304A044", prn: "73206633A", name: "Student_44" },
+                { rollNo: 45, originalRoll: "304A045", prn: "75068122D", name: "Student_45" },
+                { rollNo: 46, originalRoll: "304A046", prn: "76752802H", name: "Student_46" },
+                { rollNo: 47, originalRoll: "304A047", prn: "75126193D", name: "Student_47" },
+                { rollNo: 48, originalRoll: "304A048", prn: "76269365J", name: "Student_48" },
+                { rollNo: 49, originalRoll: "304A049", prn: "79156383K", name: "Student_49" },
+                { rollNo: 50, originalRoll: "304A050", prn: "73614926J", name: "Student_50" },
+                { rollNo: 51, originalRoll: "304A051", prn: "77573311H", name: "Student_51" },
+                { rollNo: 52, originalRoll: "304A052", prn: "71899441E", name: "Student_52" },
+                { rollNo: 53, originalRoll: "304A053", prn: "71728743H", name: "Student_53" },
+                { rollNo: 54, originalRoll: "304A054", prn: "72479446K", name: "Student_54" },
+                { rollNo: 55, originalRoll: "304A055", prn: "72906915F", name: "Student_55" },
+                { rollNo: 56, originalRoll: "304A056", prn: "70689815A", name: "Student_56" },
+                { rollNo: 57, originalRoll: "304A057", prn: "78305572E", name: "Student_57" },
+                { rollNo: 58, originalRoll: "304A058", prn: "72479304B", name: "Student_58" },
+                { rollNo: 59, originalRoll: "304A059", prn: "79194405M", name: "Student_59" },
+                { rollNo: 60, originalRoll: "304A060", prn: "73320562B", name: "Student_60" },
+                { rollNo: 61, originalRoll: "304A061", prn: "73989764M", name: "Student_61" },
+                { rollNo: 62, originalRoll: "304A062", prn: "73358634L", name: "Student_62" },
+                { rollNo: 63, originalRoll: "304A063", prn: "75325623E", name: "Student_63" },
+                { rollNo: 64, originalRoll: "304A064", prn: "78142585J", name: "Student_64" },
+                { rollNo: 65, originalRoll: "304A065", prn: "75749373G", name: "Student_65" },
+                { rollNo: 66, originalRoll: "304A066", prn: "73754382D", name: "Student_66" },
+                { rollNo: 67, originalRoll: "304A067", prn: "78638599C", name: "Student_67" },
+                { rollNo: 68, originalRoll: "304A068", prn: "71590631A", name: "Student_68" },
+                { rollNo: 69, originalRoll: "304A069", prn: "76962436A", name: "Student_69" },
+                { rollNo: 70, originalRoll: "304A070", prn: "76639057M", name: "Student_70" },
+                { rollNo: 71, originalRoll: "304A071", prn: "76192728F", name: "Student_71" },
+                { rollNo: 72, originalRoll: "304A072", prn: "74748363K", name: "Student_72" },
+                { rollNo: 73, originalRoll: "304A073", prn: "76134391C", name: "Student_73" }
+            ],
+            'B': [
+                { rollNo: 1, originalRoll: "304B001", prn: "74726671M", name: "Student_1" },
+                { rollNo: 2, originalRoll: "304B002", prn: "79702377F", name: "Student_2" },
+                { rollNo: 3, originalRoll: "304B003", prn: "75434196J", name: "Student_3" },
+                { rollNo: 4, originalRoll: "304B004", prn: "77223600G", name: "Student_4" },
+                { rollNo: 5, originalRoll: "304B005", prn: "70573233K", name: "Student_5" },
+                { rollNo: 6, originalRoll: "304B006", prn: "70778004J", name: "Student_6" },
+                { rollNo: 7, originalRoll: "304B007", prn: "70433340K", name: "Student_7" },
+                { rollNo: 8, originalRoll: "304B008", prn: "71905402M", name: "Student_8" },
+                { rollNo: 9, originalRoll: "304B009", prn: "74540444L", name: "Student_9" },
+                { rollNo: 10, originalRoll: "304B010", prn: "70092881J", name: "Student_10" },
+                { rollNo: 11, originalRoll: "304B011", prn: "76024571B", name: "Student_11" },
+                { rollNo: 12, originalRoll: "304B012", prn: "73357451F", name: "Student_12" },
+                { rollNo: 13, originalRoll: "304B013", prn: "76765375M", name: "Student_13" },
+                { rollNo: 14, originalRoll: "304B014", prn: "71128960K", name: "Student_14" },
+                { rollNo: 15, originalRoll: "304B015", prn: "77057187G", name: "Student_15" },
+                { rollNo: 16, originalRoll: "304B016", prn: "70802100A", name: "Student_16" },
+                { rollNo: 17, originalRoll: "304B017", prn: "76858655F", name: "Student_17" },
+                { rollNo: 18, originalRoll: "304B018", prn: "76360625H", name: "Student_18" },
+                { rollNo: 19, originalRoll: "304B019", prn: "70030869J", name: "Student_19" },
+                { rollNo: 20, originalRoll: "304B020", prn: "79728713C", name: "Student_20" },
+                { rollNo: 21, originalRoll: "304B021", prn: "77674872D", name: "Student_21" },
+                { rollNo: 22, originalRoll: "304B022", prn: "72907222D", name: "Student_22" },
+                { rollNo: 23, originalRoll: "304B023", prn: "75707168L", name: "Student_23" },
+                { rollNo: 24, originalRoll: "304B024", prn: "79345121F", name: "Student_24" },
+                { rollNo: 25, originalRoll: "304B025", prn: "75812529L", name: "Student_25" },
+                { rollNo: 26, originalRoll: "304B026", prn: "78319457F", name: "Student_26" },
+                { rollNo: 27, originalRoll: "304B027", prn: "70965089F", name: "Student_27" },
+                { rollNo: 28, originalRoll: "304B028", prn: "72525112J", name: "Student_28" },
+                { rollNo: 29, originalRoll: "304B029", prn: "72843044H", name: "Student_29" },
+                { rollNo: 30, originalRoll: "304B030", prn: "70985845K", name: "Student_30" },
+                { rollNo: 31, originalRoll: "304B031", prn: "74160460H", name: "Student_31" },
+                { rollNo: 32, originalRoll: "304B032", prn: "75278113L", name: "Student_32" },
+                { rollNo: 33, originalRoll: "304B033", prn: "71392950C", name: "Student_33" },
+                { rollNo: 34, originalRoll: "304B034", prn: "74117059C", name: "Student_34" },
+                { rollNo: 35, originalRoll: "304B035", prn: "79412381F", name: "Student_35" },
+                { rollNo: 36, originalRoll: "304B036", prn: "75391941E", name: "Student_36" },
+                { rollNo: 37, originalRoll: "304B037", prn: "73214990J", name: "Student_37" },
+                { rollNo: 38, originalRoll: "304B038", prn: "71004891L", name: "Student_38" },
+                { rollNo: 39, originalRoll: "304B039", prn: "75153106G", name: "Student_39" },
+                { rollNo: 40, originalRoll: "304B040", prn: "73847433H", name: "Student_40" },
+                { rollNo: 41, originalRoll: "304B041", prn: "74007396H", name: "Student_41" },
+                { rollNo: 42, originalRoll: "304B042", prn: "78965803H", name: "Student_42" },
+                { rollNo: 43, originalRoll: "304B043", prn: "79197156G", name: "Student_43" },
+                { rollNo: 44, originalRoll: "304B044", prn: "73126441E", name: "Student_44" },
+                { rollNo: 45, originalRoll: "304B045", prn: "73872995E", name: "Student_45" },
+                { rollNo: 46, originalRoll: "304B046", prn: "79734828D", name: "Student_46" },
+                { rollNo: 47, originalRoll: "304B047", prn: "72003971D", name: "Student_47" },
+                { rollNo: 48, originalRoll: "304B048", prn: "75573178H", name: "Student_48" },
+                { rollNo: 49, originalRoll: "304B049", prn: "72003742E", name: "Student_49" },
+                { rollNo: 50, originalRoll: "304B050", prn: "79546401K", name: "Student_50" },
+                { rollNo: 51, originalRoll: "304B051", prn: "75049415E", name: "Student_51" },
+                { rollNo: 52, originalRoll: "304B052", prn: "70473329B", name: "Student_52" },
+                { rollNo: 53, originalRoll: "304B053", prn: "72677577K", name: "Student_53" },
+                { rollNo: 54, originalRoll: "304B054", prn: "73182647B", name: "Student_54" },
+                { rollNo: 55, originalRoll: "304B055", prn: "71790291M", name: "Student_55" },
+                { rollNo: 56, originalRoll: "304B056", prn: "78859818D", name: "Student_56" },
+                { rollNo: 57, originalRoll: "304B057", prn: "76491901D", name: "Student_57" },
+                { rollNo: 58, originalRoll: "304B058", prn: "77202196D", name: "Student_58" },
+                { rollNo: 59, originalRoll: "304B059", prn: "71680309B", name: "Student_59" },
+                { rollNo: 60, originalRoll: "304B060", prn: "76983109C", name: "Student_60" },
+                { rollNo: 61, originalRoll: "304B061", prn: "75536401F", name: "Student_61" },
+                { rollNo: 62, originalRoll: "304B062", prn: "71253355D", name: "Student_62" },
+                { rollNo: 63, originalRoll: "304B063", prn: "70364269F", name: "Student_63" },
+                { rollNo: 64, originalRoll: "304B064", prn: "78211718H", name: "Student_64" },
+                { rollNo: 65, originalRoll: "304B065", prn: "73258349B", name: "Student_65" },
+                { rollNo: 66, originalRoll: "304B066", prn: "74784329C", name: "Student_66" },
+                { rollNo: 67, originalRoll: "304B067", prn: "72900859L", name: "Student_67" },
+                { rollNo: 68, originalRoll: "304B068", prn: "71746227L", name: "Student_68" },
+                { rollNo: 69, originalRoll: "304B069", prn: "70967241J", name: "Student_69" },
+                { rollNo: 70, originalRoll: "304B070", prn: "72170432M", name: "Student_70" }
+            ],
+            'C': [
+                { rollNo: 1, originalRoll: "304C001", prn: "74237257G", name: "Student_1" },
+                { rollNo: 2, originalRoll: "304C002", prn: "72189191J", name: "Student_2" },
+                { rollNo: 3, originalRoll: "304C003", prn: "76641612G", name: "Student_3" },
+                { rollNo: 4, originalRoll: "304C004", prn: "79951073M", name: "Student_4" },
+                { rollNo: 5, originalRoll: "304C005", prn: "74455930B", name: "Student_5" },
+                { rollNo: 6, originalRoll: "304C006", prn: "75840892D", name: "Student_6" },
+                { rollNo: 7, originalRoll: "304C007", prn: "76323801H", name: "Student_7" },
+                { rollNo: 8, originalRoll: "304C008", prn: "74890336J", name: "Student_8" },
+                { rollNo: 9, originalRoll: "304C009", prn: "79981788K", name: "Student_9" },
+                { rollNo: 10, originalRoll: "304C010", prn: "73486443F", name: "Student_10" },
+                { rollNo: 11, originalRoll: "304C011", prn: "77965342B", name: "Student_11" },
+                { rollNo: 12, originalRoll: "304C012", prn: "78068212B", name: "Student_12" },
+                { rollNo: 13, originalRoll: "304C013", prn: "77552229J", name: "Student_13" },
+                { rollNo: 14, originalRoll: "304C014", prn: "77085744H", name: "Student_14" },
+                { rollNo: 15, originalRoll: "304C015", prn: "79627565J", name: "Student_15" },
+                { rollNo: 16, originalRoll: "304C016", prn: "79029680G", name: "Student_16" },
+                { rollNo: 17, originalRoll: "304C017", prn: "79932969G", name: "Student_17" },
+                { rollNo: 18, originalRoll: "304C018", prn: "76496215D", name: "Student_18" },
+                { rollNo: 19, originalRoll: "304C019", prn: "70446524L", name: "Student_19" },
+                { rollNo: 20, originalRoll: "304C020", prn: "78610413L", name: "Student_20" },
+                { rollNo: 21, originalRoll: "304C021", prn: "77208405M", name: "Student_21" },
+                { rollNo: 22, originalRoll: "304C022", prn: "77711718E", name: "Student_22" },
+                { rollNo: 23, originalRoll: "304C023", prn: "78023671F", name: "Student_23" },
+                { rollNo: 24, originalRoll: "304C024", prn: "78783833J", name: "Student_24" },
+                { rollNo: 25, originalRoll: "304C025", prn: "73820660L", name: "Student_25" },
+                { rollNo: 26, originalRoll: "304C026", prn: "77926529D", name: "Student_26" },
+                { rollNo: 27, originalRoll: "304C027", prn: "73745032K", name: "Student_27" },
+                { rollNo: 28, originalRoll: "304C028", prn: "77123219A", name: "Student_28" },
+                { rollNo: 29, originalRoll: "304C029", prn: "75603883M", name: "Student_29" },
+                { rollNo: 30, originalRoll: "304C030", prn: "77612548F", name: "Student_30" },
+                { rollNo: 31, originalRoll: "304C031", prn: "77853475A", name: "Student_31" },
+                { rollNo: 32, originalRoll: "304C032", prn: "71188899K", name: "Student_32" },
+                { rollNo: 33, originalRoll: "304C033", prn: "70124376M", name: "Student_33" },
+                { rollNo: 34, originalRoll: "304C034", prn: "79665290H", name: "Student_34" },
+                { rollNo: 35, originalRoll: "304C035", prn: "73328138A", name: "Student_35" },
+                { rollNo: 36, originalRoll: "304C036", prn: "76715957G", name: "Student_36" },
+                { rollNo: 37, originalRoll: "304C037", prn: "70516392M", name: "Student_37" },
+                { rollNo: 38, originalRoll: "304C038", prn: "78444182C", name: "Student_38" },
+                { rollNo: 39, originalRoll: "304C039", prn: "77875648K", name: "Student_39" },
+                { rollNo: 40, originalRoll: "304C040", prn: "77573484G", name: "Student_40" },
+                { rollNo: 41, originalRoll: "304C041", prn: "79185121B", name: "Student_41" },
+                { rollNo: 42, originalRoll: "304C042", prn: "72008105M", name: "Student_42" },
+                { rollNo: 43, originalRoll: "304C043", prn: "73353692C", name: "Student_43" },
+                { rollNo: 44, originalRoll: "304C044", prn: "76922467L", name: "Student_44" },
+                { rollNo: 45, originalRoll: "304C045", prn: "74378172B", name: "Student_45" },
+                { rollNo: 46, originalRoll: "304C046", prn: "71100772E", name: "Student_46" },
+                { rollNo: 47, originalRoll: "304C047", prn: "76857129F", name: "Student_47" },
+                { rollNo: 48, originalRoll: "304C048", prn: "76577975G", name: "Student_48" },
+                { rollNo: 49, originalRoll: "304C049", prn: "74184382G", name: "Student_49" },
+                { rollNo: 50, originalRoll: "304C050", prn: "70697696K", name: "Student_50" },
+                { rollNo: 51, originalRoll: "304C051", prn: "76263279H", name: "Student_51" },
+                { rollNo: 52, originalRoll: "304C052", prn: "73075398B", name: "Student_52" },
+                { rollNo: 53, originalRoll: "304C053", prn: "72389825B", name: "Student_53" },
+                { rollNo: 54, originalRoll: "304C054", prn: "76618494A", name: "Student_54" },
+                { rollNo: 55, originalRoll: "304C055", prn: "77283319G", name: "Student_55" },
+                { rollNo: 56, originalRoll: "304C056", prn: "79451430A", name: "Student_56" },
+                { rollNo: 57, originalRoll: "304C057", prn: "79910231D", name: "Student_57" },
+                { rollNo: 58, originalRoll: "304C058", prn: "76661551H", name: "Student_58" },
+                { rollNo: 59, originalRoll: "304C059", prn: "78657745A", name: "Student_59" },
+                { rollNo: 61, originalRoll: "304C061", prn: "78712655A", name: "Student_61" },
+                { rollNo: 62, originalRoll: "304C062", prn: "73563042C", name: "Student_62" },
+                { rollNo: 63, originalRoll: "304C063", prn: "75588402B", name: "Student_63" },
+                { rollNo: 64, originalRoll: "304C064", prn: "72208534C", name: "Student_64" },
+                { rollNo: 65, originalRoll: "304C065", prn: "78176234F", name: "Student_65" },
+                { rollNo: 66, originalRoll: "304C066", prn: "73827982M", name: "Student_66" },
+                { rollNo: 67, originalRoll: "304C067", prn: "74393696B", name: "Student_67" },
+                { rollNo: 68, originalRoll: "304C068", prn: "71661911L", name: "Student_68" }
+            ],
+            'D': [
+                { rollNo: 1, originalRoll: "304D001", prn: "74271285C", name: "Student_1" },
+                { rollNo: 2, originalRoll: "304D002", prn: "76044827A", name: "Student_2" },
+                { rollNo: 3, originalRoll: "304D003", prn: "75935614M", name: "Student_3" },
+                { rollNo: 4, originalRoll: "304D004", prn: "75367187E", name: "Student_4" },
+                { rollNo: 5, originalRoll: "304D005", prn: "79941765H", name: "Student_5" },
+                { rollNo: 6, originalRoll: "304D006", prn: "71662649K", name: "Student_6" },
+                { rollNo: 7, originalRoll: "304D007", prn: "79534951A", name: "Student_7" },
+                { rollNo: 8, originalRoll: "304D008", prn: "76797897F", name: "Student_8" },
+                { rollNo: 9, originalRoll: "304D009", prn: "74756137H", name: "Student_9" },
+                { rollNo: 10, originalRoll: "304D010", prn: "72321815J", name: "Student_10" },
+                { rollNo: 11, originalRoll: "304D011", prn: "78678073G", name: "Student_11" },
+                { rollNo: 12, originalRoll: "304D012", prn: "73283243H", name: "Student_12" },
+                { rollNo: 13, originalRoll: "304D013", prn: "73622701B", name: "Student_13" },
+                { rollNo: 14, originalRoll: "304D014", prn: "75219621J", name: "Student_14" },
+                { rollNo: 15, originalRoll: "304D015", prn: "70092031J", name: "Student_15" },
+                { rollNo: 16, originalRoll: "304D016", prn: "70953067B", name: "Student_16" },
+                { rollNo: 17, originalRoll: "304D017", prn: "71382392E", name: "Student_17" },
+                { rollNo: 18, originalRoll: "304D018", prn: "72401371L", name: "Student_18" },
+                { rollNo: 19, originalRoll: "304D019", prn: "74123789K", name: "Student_19" },
+                { rollNo: 20, originalRoll: "304D020", prn: "73015675A", name: "Student_20" },
+                { rollNo: 21, originalRoll: "304D021", prn: "72098185C", name: "Student_21" },
+                { rollNo: 22, originalRoll: "304D022", prn: "74782515E", name: "Student_22" },
+                { rollNo: 23, originalRoll: "304D023", prn: "76804400A", name: "Student_23" },
+                { rollNo: 24, originalRoll: "304D024", prn: "75330459E", name: "Student_24" },
+                { rollNo: 25, originalRoll: "304D025", prn: "76496557G", name: "Student_25" },
+                { rollNo: 26, originalRoll: "304D026", prn: "76650350L", name: "Student_26" },
+                { rollNo: 27, originalRoll: "304D027", prn: "74257255A", name: "Student_27" },
+                { rollNo: 28, originalRoll: "304D028", prn: "70892373L", name: "Student_28" },
+                { rollNo: 29, originalRoll: "304D029", prn: "71963304L", name: "Student_29" },
+                { rollNo: 30, originalRoll: "304D030", prn: "72156627F", name: "Student_30" },
+                { rollNo: 31, originalRoll: "304D031", prn: "73046091J", name: "Student_31" },
+                { rollNo: 32, originalRoll: "304D032", prn: "70390970A", name: "Student_32" },
+                { rollNo: 33, originalRoll: "304D033", prn: "77419755J", name: "Student_33" },
+                { rollNo: 34, originalRoll: "304D034", prn: "78227393G", name: "Student_34" },
+                { rollNo: 35, originalRoll: "304D035", prn: "74245751H", name: "Student_35" },
+                { rollNo: 36, originalRoll: "304D036", prn: "76672273F", name: "Student_36" },
+                { rollNo: 37, originalRoll: "304D037", prn: "76836023C", name: "Student_37" },
+                { rollNo: 38, originalRoll: "304D038", prn: "74685479D", name: "Student_38" },
+                { rollNo: 39, originalRoll: "304D039", prn: "71121624G", name: "Student_39" },
+                { rollNo: 40, originalRoll: "304D040", prn: "74667578K", name: "Student_40" },
+                { rollNo: 41, originalRoll: "304D041", prn: "73706019A", name: "Student_41" },
+                { rollNo: 42, originalRoll: "304D042", prn: "71178390L", name: "Student_42" },
+                { rollNo: 43, originalRoll: "304D043", prn: "71840739G", name: "Student_43" },
+                { rollNo: 44, originalRoll: "304D044", prn: "71020701F", name: "Student_44" },
+                { rollNo: 45, originalRoll: "304D045", prn: "71451892B", name: "Student_45" },
+                { rollNo: 46, originalRoll: "304D046", prn: "76283676J", name: "Student_46" },
+                { rollNo: 47, originalRoll: "304D047", prn: "74244031G", name: "Student_47" },
+                { rollNo: 48, originalRoll: "304D048", prn: "72855334L", name: "Student_48" },
+                { rollNo: 49, originalRoll: "304D049", prn: "71190424K", name: "Student_49" },
+                { rollNo: 50, originalRoll: "304D050", prn: "75953360C", name: "Student_50" },
+                { rollNo: 51, originalRoll: "304D051", prn: "73406379H", name: "Student_51" },
+                { rollNo: 52, originalRoll: "304D052", prn: "74348705J", name: "Student_52" },
+                { rollNo: 53, originalRoll: "304D053", prn: "76902289A", name: "Student_53" },
+                { rollNo: 54, originalRoll: "304D054", prn: "78982351E", name: "Student_54" },
+                { rollNo: 55, originalRoll: "304D055", prn: "70716068E", name: "Student_55" },
+                { rollNo: 56, originalRoll: "304D056", prn: "73397810L", name: "Student_56" },
+                { rollNo: 57, originalRoll: "304D057", prn: "74911315B", name: "Student_57" },
+                { rollNo: 58, originalRoll: "304D058", prn: "72930344J", name: "Student_58" },
+                { rollNo: 59, originalRoll: "304D059", prn: "78015203L", name: "Student_59" },
+                { rollNo: 60, originalRoll: "304D060", prn: "73984851E", name: "Student_60" },
+                { rollNo: 61, originalRoll: "304D061", prn: "75951162F", name: "Student_61" },
+                { rollNo: 62, originalRoll: "304D062", prn: "77988297H", name: "Student_62" },
+                { rollNo: 63, originalRoll: "304D063", prn: "70754756L", name: "Student_63" },
+                { rollNo: 64, originalRoll: "304D064", prn: "75474043K", name: "Student_64" },
+                { rollNo: 65, originalRoll: "304D065", prn: "71304652H", name: "Student_65" },
+                { rollNo: 66, originalRoll: "304D066", prn: "71757878C", name: "Student_66" },
+                { rollNo: 67, originalRoll: "304D067", prn: "70164763E", name: "Student_67" },
+                { rollNo: 68, originalRoll: "304D068", prn: "78225039K", name: "Student_68" },
+                { rollNo: 69, originalRoll: "304D069", prn: "73822732B", name: "Student_69" },
+                { rollNo: 70, originalRoll: "304D070", prn: "79275378E", name: "Student_70" },
+                { rollNo: 71, originalRoll: "304D071", prn: "77747578A", name: "Student_71" },
+                { rollNo: 72, originalRoll: "304D072", prn: "71293183L", name: "Student_72" },
+                { rollNo: 73, originalRoll: "304D073", prn: "77346208H", name: "Student_73" },
+                { rollNo: 74, originalRoll: "304D074", prn: "74743999E", name: "Student_74" },
+                { rollNo: 75, originalRoll: "304D075", prn: "72930541H", name: "Student_75" },
+                { rollNo: 76, originalRoll: "304D076", prn: "73361768G", name: "Student_76" },
+                { rollNo: 77, originalRoll: "304D077", prn: "77010837J", name: "Student_77" },
+                { rollNo: 78, originalRoll: "304D078", prn: "77332716L", name: "Student_78" },
+                { rollNo: 79, originalRoll: "304D079", prn: "76300859G", name: "Student_79" },
+                { rollNo: 80, originalRoll: "304D080", prn: "74406872B", name: "Student_80" },
+                { rollNo: 81, originalRoll: "304D081", prn: "77806483M", name: "Student_81" },
+                { rollNo: 82, originalRoll: "304D082", prn: "75781209C", name: "Student_82" },
+                { rollNo: 83, originalRoll: "304D083", prn: "71473712K", name: "Student_83" },
+                { rollNo: 84, originalRoll: "304D084", prn: "73764868M", name: "Student_84" },
+                { rollNo: 85, originalRoll: "304D085", prn: "71986662D", name: "Student_85" },
+                { rollNo: 86, originalRoll: "304D086", prn: "78024378E", name: "Student_86" }
+            ]
+        };
+
+        let currentDivision = '';
+        let students = [];
+        let attendance = {};
+
+        function selectDivision(division) {
+            currentDivision = division;
+            students = studentsData[division];
+            attendance = {};
+            
+            document.getElementById('divisionSelector').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('divisionTitle').textContent = `TE ${division} Attendance`;
+            
+            init();
+        }
+
+        function goBackToDivisionSelector() {
+            document.getElementById('divisionSelector').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            attendance = {};
+        }
+
+        function init() {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-IN');
+            document.getElementById('currentDateSelector').textContent = new Date().toLocaleDateString('en-IN');
+            createGrid();
+            setupEvents();
+        }
+
+        function setupEvents() {
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                attendance = {};
+                updateUI();
+            });
+            
+            document.getElementById('exportBtn').addEventListener('click', exportCSV);
+            document.getElementById('saveBtn').addEventListener('click', saveData);
+        }
+
+        function createGrid() {
+            const grid = document.getElementById('rollCallGrid');
+            grid.innerHTML = '';
+
+            const maxRollNo = Math.max(...students.map(s => s.rollNo));
+            for (let i = 1; i <= maxRollNo; i++) {
+                const student = students.find(s => s.rollNo === i);
+                const btn = document.createElement('button');
+                btn.textContent = i;
+                btn.className = 'w-12 h-12 flex items-center justify-center text-base rounded-lg border-2 font-semibold transition-all ' +
+                    (attendance[i] ? 'present-student' :
+                    student ? 'bg-white text-gray-700 border-gray-300 hover:bg-blue-50' :
+                    'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed');
+                btn.style.borderRadius = '0.5rem';
+
+                if (student) {
+                    btn.title = student.name + ' (' + student.originalRoll + ')';
+                    btn.addEventListener('click', function() {
+                        attendance[i] = !attendance[i];
+                        // Only update button color, not the whole grid
+                        if (attendance[i]) {
+                            btn.classList.remove('bg-white', 'text-gray-700', 'border-gray-300', 'hover:bg-blue-50');
+                            btn.classList.add('present-student');
+                        } else {
+                            btn.classList.remove('present-student');
+                            btn.classList.add('bg-white', 'text-gray-700', 'border-gray-300', 'hover:bg-blue-50');
+                        }
+                        updateUI();
+                    });
+                } else {
+                    btn.disabled = true;
+                }
+
+                grid.appendChild(btn);
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            // Update present count
+            const presentCount = Object.values(attendance).filter(Boolean).length;
+            document.getElementById('presentCount').textContent = presentCount;
+
+            // Update roll call grid button colors
+            const grid = document.getElementById('rollCallGrid');
+            Array.from(grid.children).forEach((btn, idx) => {
+                const rollNo = idx + 1;
+                if (attendance[rollNo]) {
+                    btn.classList.add('present-student');
+                    btn.classList.remove('bg-gray-200', 'text-gray-700', 'border-gray-300');
+                } else {
+                    btn.classList.remove('present-student');
+                    btn.classList.add('bg-gray-200', 'text-gray-700', 'border-gray-300');
+                }
+            });
+
+            // Update present students list
+            const presentStudents = students.filter(s => attendance[s.rollNo]);
+            document.getElementById('presentStudentsCount').textContent = presentStudents.length;
+            const presentList = document.getElementById('presentStudentsList');
+            presentList.innerHTML = '';
+            if (presentStudents.length > 0) {
+                document.getElementById('presentStudents').classList.remove('hidden');
+                presentStudents.forEach(s => {
+                    const div = document.createElement('div');
+                    div.className = 'p-3 rounded-lg shadow flex flex-col';
+                    div.style.backgroundColor = '#1CCB60';
+                    div.style.color = '#fff';
+                    div.innerHTML = `<span class="font-bold">${s.rollNo}. ${s.name}</span>
+                        <span class="text-xs">PRN: ${s.prn}</span>`;
+                    presentList.appendChild(div);
+                });
+            } else {
+                document.getElementById('presentStudents').classList.add('hidden');
+            }
+        }
+
+        function exportCSV() {
+            let csv = 'Roll No,Name,PRN,Present\n';
+            students.forEach(s => {
+                csv += `${s.rollNo},"${s.name}",${s.prn},${attendance[s.rollNo] ? 'P' : 'A'}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Attendance_${currentDivision}_${new Date().toLocaleDateString('en-IN')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function saveData() {
+            // Save attendance to localStorage
+            const key = `attendance_${currentDivision}_${new Date().toLocaleDateString('en-IN')}`;
+            localStorage.setItem(key, JSON.stringify(attendance));
+            alert('Attendance saved locally!');
+        }
+
+        // Theme toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.getElementById('themeToggle');
+            const html = document.documentElement;
+
+            // Initial theme
+            if (localStorage.getItem('theme') === 'dark' ||
+                (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                html.classList.add('dark');
+                themeToggle.checked = true;
+            } else {
+                html.classList.remove('dark');
+                themeToggle.checked = false;
+            }
+
+            themeToggle.addEventListener('change', function() {
+                if (themeToggle.checked) {
+                    html.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    html.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+
+            document.getElementById('currentDateSelector').textContent = new Date().toLocaleDateString('en-IN');
+        });
+
+        // Initialize date on load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('currentDateSelector').textContent = new Date().toLocaleDateString('en-IN');
+        });
+    </script>
+    <!-- Firebase SDK -->
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyB8O45S9hg9rjjSFn6jochMt0AdoqCJyPY",
+    authDomain: "attendance-app-491f6.firebaseapp.com",
+    projectId: "attendance-app-491f6",
+    storageBucket: "attendance-app-491f6.firebasestorage.app",
+    messagingSenderId: "590093297244",
+    appId: "1:590093297244:web:073852b9d2d56779dc6899"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+</script>
+    
+<footer class="w-full text-center py-4 text-gray-500 text-sm bg-white dark:bg-gray-900 border-t dark:border-gray-800">
+    &copy; 2025 Quick Attendance by Omkar Sonawane . All rights reserved.
+</footer>
+</body>
+</html>

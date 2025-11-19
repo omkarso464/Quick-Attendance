@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="assets/logo.png">
+    <title>Quick Attendance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+.theme-switch {
+  --toggle-width: 48px;
+  --toggle-height: 24px;
+  --toggle-padding: 3px;
+  --toggle-bg-light: #3D7EAE;
+  --toggle-bg-dark: #1D1F2C;
+  --circle-size: 18px;
+  --transition: 0.4s cubic-bezier(.4,0,.2,1);
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-direction: column; /* Change direction to vertical */
+  width: 48px;
+  height: 60px;
+  justify-content: center;
+}
+.theme-switch input { display: none; }
+.theme-switch__slider {
+  width: 24px; /* Make the slider vertical */
+  height: 48px;
+  background: var(--toggle-bg-light);
+  border-radius: 999px;
+  position: relative;
+  transition: background var(--transition);
+  box-shadow: 0 1px 4px #0001;
+  display: flex;
+  align-items: flex-start;
+}
+.theme-switch__circle {
+  width: var(--circle-size);
+  height: var(--circle-size);
+  background: #FDE68A;
+  border-radius: 50%;
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  transition: top var(--transition), background var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.theme-switch input:checked + .theme-switch__slider {
+  background: var(--toggle-bg-dark);
+}
+.theme-switch input:checked + .theme-switch__slider .theme-switch__circle {
+  top: calc(100% - var(--circle-size) - var(--toggle-padding));
+  left: 3px;
+  background: #F9FAFB;
+}
+.theme-switch__icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.theme-switch input:checked + .theme-switch__slider .theme-switch__icon-sun {
+  display: none;
+}
+.theme-switch input:not(:checked) + .theme-switch__slider .theme-switch__icon-moon {
+  display: none;
+}
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 min-h-screen">
+    <div id="mainApp">
+        <div class="bg-white dark:bg-gray-900 shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <!-- Theme Toggle Switch -->
+                        <label class="theme-switch" title="Toggle theme">
+                            <input type="checkbox" id="themeToggle">
+                            <span class="theme-switch__slider">
+                                <span class="theme-switch__circle">
+                                    <!-- Sun icon -->
+                                    <svg class="theme-switch__icon theme-switch__icon-sun" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
+                                        <path stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                                    </svg>
+                                    <!-- Moon icon -->
+                                    <svg class="theme-switch__icon theme-switch__icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"/>
+                                    </svg>
+                                </span>
+                            </span>
+                        </label>
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">TE C Attendance</h1>
+                            <p class="text-sm text-gray-600 dark:text-gray-300" id="currentDate"></p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-green-600 dark:text-green-400" id="presentCount">0</div>
+                        <div class="text-sm text-gray-500 dark:text-gray-300">Present</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto p-4">
+            <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex gap-4 flex-wrap items-center">
+                    <button id="resetBtn" class="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                        Reset All
+                    </button>
+                    <button id="exportBtn" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                        Export CSV
+                    </button>
+                    <button id="saveBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                        Save Data
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-xl p-4 mb-6">
+                <p class="text-yellow-800 dark:text-yellow-200 font-medium">
+                    📢 <strong>Instructions:</strong> When a student calls out their roll number (1-68), click the corresponding button below. 
+                    Green buttons indicate present students. Click again to mark absent.
+                </p>
+            </div>
+
+            <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6 mb-6">
+                <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Roll Call Grid</h2>
+                <div class="grid grid-cols-5 gap-3" id="rollCallGrid"></div>
+            </div>
+
+            <div id="presentStudents" class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6 hidden">
+                <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Present Students (<span id="presentStudentsCount">0</span>)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="presentStudentsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const students = [
+            { rollNo: 1, originalRoll: "304C001", prn: "75475801E", name: "Student_1" },
+            { rollNo: 2, originalRoll: "304C002", prn: "79307067L", name: "Student_2" },
+            { rollNo: 3, originalRoll: "304C003", prn: "71409315H", name: "Student_3" },
+            { rollNo: 4, originalRoll: "304C004", prn: "79487606F", name: "Student_4" },
+            { rollNo: 5, originalRoll: "304C005", prn: "77344316F", name: "Student_5" },
+            { rollNo: 6, originalRoll: "304C006", prn: "76415922A", name: "Student_6" },
+            { rollNo: 7, originalRoll: "304C007", prn: "79333064L", name: "Student_7" },
+            { rollNo: 8, originalRoll: "304C008", prn: "79905475K", name: "Student_8" },
+            { rollNo: 9, originalRoll: "304C009", prn: "71430379B", name: "Student_9" },
+            { rollNo: 10, originalRoll: "304C010", prn: "76520219A", name: "Student_10" },
+            { rollNo: 11, originalRoll: "304C011", prn: "78187582E", name: "Student_11" },
+            { rollNo: 12, originalRoll: "304C012", prn: "70190695J", name: "Student_12" },
+            { rollNo: 13, originalRoll: "304C013", prn: "73044176A", name: "Student_13" },
+            { rollNo: 14, originalRoll: "304C014", prn: "75811093J", name: "Student_14" },
+            { rollNo: 15, originalRoll: "304C015", prn: "70525989J", name: "Student_15" },
+            { rollNo: 16, originalRoll: "304C016", prn: "74582391G", name: "Student_16" },
+            { rollNo: 17, originalRoll: "304C017", prn: "78167574M", name: "Student_17" },
+            { rollNo: 18, originalRoll: "304C018", prn: "79466448K", name: "Student_18" },
+            { rollNo: 19, originalRoll: "304C019", prn: "79002197F", name: "Student_19" },
+            { rollNo: 20, originalRoll: "304C020", prn: "71789465M", name: "Student_20" },
+            { rollNo: 21, originalRoll: "304C021", prn: "74564455B", name: "Student_21" },
+            { rollNo: 22, originalRoll: "304C022", prn: "79489869K", name: "Student_22" },
+            { rollNo: 23, originalRoll: "304C023", prn: "73294430C", name: "Student_23" },
+            { rollNo: 24, originalRoll: "304C024", prn: "72512484G", name: "Student_24" },
+            { rollNo: 25, originalRoll: "304C025", prn: "70808599A", name: "Student_25" },
+            { rollNo: 26, originalRoll: "304C026", prn: "78133253F", name: "Student_26" },
+            { rollNo: 27, originalRoll: "304C027", prn: "72198068M", name: "Student_27" },
+            { rollNo: 28, originalRoll: "304C028", prn: "75635341F", name: "Student_28" },
+            { rollNo: 29, originalRoll: "304C029", prn: "77209249G", name: "Student_29" },
+            { rollNo: 30, originalRoll: "304C030", prn: "71765931L", name: "Student_30" },
+            { rollNo: 31, originalRoll: "304C031", prn: "71921514L", name: "Student_31" },
+            { rollNo: 32, originalRoll: "304C032", prn: "74335073G", name: "Student_32" },
+            { rollNo: 33, originalRoll: "304C033", prn: "70089223F", name: "Student_33" },
+            { rollNo: 34, originalRoll: "304C034", prn: "71595429D", name: "Student_34" },
+            { rollNo: 35, originalRoll: "304C035", prn: "73053288F", name: "Student_35" },
+            { rollNo: 36, originalRoll: "304C036", prn: "70613345A", name: "Student_36" },
+            { rollNo: 37, originalRoll: "304C037", prn: "77609532F", name: "Student_37" },
+            { rollNo: 38, originalRoll: "304C038", prn: "78252271D", name: "Student_38" },
+            { rollNo: 39, originalRoll: "304C039", prn: "70955155C", name: "Student_39" },
+            { rollNo: 40, originalRoll: "304C040", prn: "79842905D", name: "Student_40" },
+            { rollNo: 41, originalRoll: "304C041", prn: "72116684F", name: "Student_41" },
+            { rollNo: 42, originalRoll: "304C042", prn: "74902724F", name: "Student_42" },
+            { rollNo: 43, originalRoll: "304C043", prn: "75492550D", name: "Student_43" },
+            { rollNo: 44, originalRoll: "304C044", prn: "70697379D", name: "Student_44" },
+            { rollNo: 45, originalRoll: "304C045", prn: "76523079H", name: "Student_45" },
+            { rollNo: 46, originalRoll: "304C046", prn: "74619441E", name: "Student_46" },
+            { rollNo: 47, originalRoll: "304C047", prn: "77570905H", name: "Student_47" },
+            { rollNo: 48, originalRoll: "304C048", prn: "70101180A", name: "Student_48" },
+            { rollNo: 49, originalRoll: "304C049", prn: "74454293E", name: "Student_49" },
+            { rollNo: 50, originalRoll: "304C050", prn: "72139033F", name: "Student_50" },
+            { rollNo: 51, originalRoll: "304C051", prn: "77042569A", name: "Student_51" },
+            { rollNo: 52, originalRoll: "304C052", prn: "72729061M", name: "Student_52" },
+            { rollNo: 53, originalRoll: "304C053", prn: "71090316G", name: "Student_53" },
+            { rollNo: 54, originalRoll: "304C054", prn: "76843211B", name: "Student_54" },
+            { rollNo: 55, originalRoll: "304C055", prn: "70256385H", name: "Student_55" },
+            { rollNo: 56, originalRoll: "304C056", prn: "74045786A", name: "Student_56" },
+            { rollNo: 57, originalRoll: "304C057", prn: "74598665C", name: "Student_57" },
+            { rollNo: 58, originalRoll: "304C058", prn: "79983478G", name: "Student_58" },
+            { rollNo: 59, originalRoll: "304C059", prn: "70639149H", name: "Student_59" },
+            { rollNo: 61, originalRoll: "304C061", prn: "79645202B", name: "Student_61" },
+            { rollNo: 62, originalRoll: "304C062", prn: "79119011K", name: "Student_62" },
+            { rollNo: 63, originalRoll: "304C063", prn: "75475983J", name: "Student_63" },
+            { rollNo: 64, originalRoll: "304C064", prn: "77965977J", name: "Student_64" },
+            { rollNo: 65, originalRoll: "304C065", prn: "75533013D", name: "Student_65" },
+            { rollNo: 66, originalRoll: "304C066", prn: "70553558M", name: "Student_66" },
+            { rollNo: 67, originalRoll: "304C067", prn: "77731100L", name: "Student_67" },
+            { rollNo: 68, originalRoll: "304C068", prn: "79934466B", name: "Student_68" }
+        ];
+
+        let attendance = {};
+
+        function init() {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-IN');
+            createGrid();
+            setupEvents();
+        }
+
+        function setupEvents() {
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                attendance = {};
+                updateUI();
+            });
+            
+            document.getElementById('exportBtn').addEventListener('click', exportCSV);
+            document.getElementById('saveBtn').addEventListener('click', saveData);
+        }
+
+        function createGrid() {
+            const grid = document.getElementById('rollCallGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= 70; i++) {
+                const student = students.find(s => s.rollNo === i);
+                const btn = document.createElement('button');
+                btn.textContent = i;
+                btn.className = 'w-12 h-12 flex items-center justify-center text-base rounded-lg border-2 font-semibold transition-all ' + (
+                    attendance[i] ? 'bg-green-500 text-white border-green-600 shadow-lg' :
+                    student ? 'bg-white text-gray-700 border-gray-300 hover:bg-blue-50' :
+                    'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                );
+                
+                if (student) {
+                    btn.title = student.name + ' (' + student.originalRoll + ')';
+                    btn.addEventListener('click', function() {
+                        toggleAttendance(i);
+                    });
+                } else {
+                    btn.disabled = true;
+                }
+                
+                grid.appendChild(btn);
+            }
+        }
+
+        function toggleAttendance(rollNo) {
+            const student = students.find(s => s.rollNo === rollNo);
+            if (!student) return;
+            
+            if (attendance[rollNo]) {
+                delete attendance[rollNo];
+            } else {
+                attendance[rollNo] = {
+                    name: student.name,
+                    originalRoll: student.originalRoll,
+                    prn: student.prn,
+                    time: new Date().toLocaleTimeString()
+                };
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            createGrid();
+            const count = Object.keys(attendance).length;
+            document.getElementById('presentCount').textContent = count;
+            document.getElementById('presentStudentsCount').textContent = count;
+            
+            const list = document.getElementById('presentStudentsList');
+            const container = document.getElementById('presentStudents');
+            
+            if (count > 0) {
+                container.classList.remove('hidden');
+                list.innerHTML = '';
+                
+                Object.entries(attendance).forEach(function(entry) {
+                    const rollNo = entry[0];
+                    const data = entry[1];
+                    
+                    const div = document.createElement('div');
+                    div.className = 'bg-green-50 border border-green-200 rounded-lg p-3';
+                    div.innerHTML = 
+                        '<div class="font-semibold text-green-800">#' + rollNo + ' - ' + data.name + '</div>' +
+                        '<div class="text-sm text-green-600">' + data.originalRoll + ' • PRN: ' + data.prn + '</div>' +
+                        '<div class="text-xs text-green-500">Time: ' + data.time + '</div>';
+                    
+                    list.appendChild(div);
+                });
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function exportCSV() {
+            const date = new Date().toLocaleDateString('en-IN');
+            const csvRows = [];
+            
+            csvRows.push(['Date', 'Roll No', 'Original Roll', 'PRN', 'Name', 'Status', 'Time']);
+            
+            students.forEach(function(student) {
+                csvRows.push([
+                    date,
+                    student.rollNo,
+                    student.originalRoll,
+                    student.prn,
+                    student.name,
+                    attendance[student.rollNo] ? 'P' : 'A', // <-- Changed here
+                    attendance[student.rollNo] ? attendance[student.rollNo].time : '-'
+                ]);
+            });
+
+            const csv = csvRows.map(function(row) {
+                return row.join(',');
+            }).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'attendance_' + date.replace(/\//g, '-') + '.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function saveData() {
+            const data = {
+                date: new Date().toISOString(),
+                attendance: attendance,
+                total: Object.keys(attendance).length
+            };
+            
+            const saved = JSON.parse(localStorage.getItem('attendanceHistory') || '[]');
+            saved.push(data);
+            localStorage.setItem('attendanceHistory', JSON.stringify(saved));
+            
+            alert('Attendance saved! ' + data.total + ' students marked present.');
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+
+    <!-- Firebase SDK -->
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyB8O45S9hg9rjjSFn6jochMt0AdoqCJyPY",
+    authDomain: "attendance-app-491f6.firebaseapp.com",
+    projectId: "attendance-app-491f6",
+    storageBucket: "attendance-app-491f6.firebasestorage.app",
+    messagingSenderId: "590093297244",
+    appId: "1:590093297244:web:073852b9d2d56779dc6899"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+</script>
+
+<script>
+// Theme toggle logic
+const themeToggle = document.getElementById('themeToggle');
+const html = document.documentElement;
+
+// Set initial theme from localStorage
+if (localStorage.getItem('theme') === 'dark') {
+  html.classList.add('dark');
+  themeToggle.checked = true;
+}
+
+// Toggle theme on switch
+themeToggle.addEventListener('change', function() {
+  if (themeToggle.checked) {
+    html.classList.add('dark');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    html.classList.remove('dark');
+    localStorage.setItem('theme', 'light');
+  }
+});
+</script>
+<script>
+  tailwind.config = { darkMode: 'class' }
+</script>
+
+</body>
+</html>
